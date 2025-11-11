@@ -1,0 +1,82 @@
+# This is an example .goreleaser.yml file with some sensible defaults.
+# Make sure to check the documentation at https://goreleaser.com
+
+# The lines below are called `modelines`. See `:help modeline`
+# Feel free to remove those if you don't want/need to use them.
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+# vim: set ts=2 sw=2 tw=0 fo=cnqoj
+
+version: 2
+
+before:
+  hooks:
+    # You may remove this if you don't use go modules.
+    - go mod tidy
+    # you may remove this if you don't need go generate
+    - go generate ./...
+
+builds:
+  - env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - windows
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    # Ignore Windows ARM64 as it's less common
+    ignore:
+      - goos: windows
+        goarch: arm64
+    binary: sqlc-gen-from-template
+    ldflags:
+      - -s -w -X main.version={{.Version}}
+
+archives:
+  - format: tar.gz
+    # this name template makes the OS and Arch compatible with the results of `uname`.
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- title .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "386" }}i386
+      {{- else }}{{ .Arch }}{{ end }}
+      {{- if .Arm }}v{{ .Arm }}{{ end }}
+    # use zip for windows archives
+    format_overrides:
+      - goos: windows
+        format: zip
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+
+release:
+  # If set to true, will not auto-publish the release.
+  draft: false
+  # If set to auto, will mark the release as not ready for production
+  # in case there is an indicator for this in the tag e.g. v1.0.0-rc1
+  prerelease: auto
+  # What to do with the release notes in case there the release already exists.
+  mode: replace
+  # Header for the release body.
+  header: |
+    ## Release {{ .Tag }}
+
+    Download the appropriate binary for your platform below.
+  # Footer for the release body.
+  footer: |
+    **Full Changelog**: https://github.com/trysoma/fdietze-sqlc-gen-from-template/compare/{{ .PreviousTag }}...{{ .Tag }}
+
+    ---
+
+    ## Installation
+
+    1. Download the binary for your platform
+    2. Extract the archive
+    3. Move the binary to a location in your PATH
+    4. Make it executable (Unix/Linux/Mac): `chmod +x sqlc-gen-from-template`
